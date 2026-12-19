@@ -1,154 +1,163 @@
-#!/usr/bin/env python3
-"""Ten Oils, Whole Tenths.
+"""Running Totals, 20.0 Grams -- a Libre-inspired kitchen perfume.
 
-An original inspired-by Libre recipe for a beginner, written from
-scratch for one 20.0 gram spray bottle. It is an inspired-by blend,
-not the proprietary formula and not a claim about what any branded
-perfume contains.
+This program writes one short, printable recipe card to ``entry.txt``.
+The blend is an original, inspired-by composition made at home; it is
+not the proprietary Libre formula, and it does not claim to reproduce
+that product.  It simply borrows the public note family that makes the
+inspiration recognisable and rebuilds a beginner-friendly balance from
+scratch, in plain grams, for a single 20.0 g spray bottle.
 
-The design rule is measurability. There are exactly ten oils, one
-for each of the public notes the recipe is inspired by, and every
-amount is a whole 0.1 gram step: no hundredths, no drops, no
-percentages to convert. A basic kitchen scale that reads to a tenth
-of a gram can weigh every line exactly as written, which is the
-difference between a recipe a beginner admires and one a beginner
-actually finishes.
+Ten fragrance oils cover the ten public notes: lavender, mandarin,
+blackcurrant and petitgrain in the bright opening; orange blossom and
+jasmine in the floral heart; and musk, vanilla, cedar and ambergris in
+the warm base.  Every amount is a whole 0.1 g step, so an ordinary
+0.1 g kitchen scale can weigh each addition exactly, with no fractions
+to guess at and no rounding anywhere in the arithmetic.
 
-The ten oils, in the order they are weighed:
-  top:   lavender, mandarin, blackcurrant, petitgrain
-  heart: orange blossom, jasmine (lavender carries into here)
-  base:  musk accord, vanilla, cedar, ambergris accord
-Lavender is weighed once, at 0.6 g, the largest amount in the
-bottle. Libre is a lavender perfume before it is anything else, so
-lavender opens the blend and is still present in the heart; one
-weighing says that more simply than two lavender materials would.
-Orange blossom at 0.5 g is the second voice, mandarin at 0.4 g
-keeps the top bright, and musk accord at 0.4 g is the largest base
-note so the dry-down stays clean and close to skin. Blackcurrant
-and ambergris accord are 0.1 g accents: enough to darken the top
-and warm the base, not enough to swamp a first attempt.
+The weighing method is the heart of the card.  You tare the empty dark
+spray bottle once, then add each oil in the printed order and check
+the running total shown in brackets after every addition.  Because the
+scale keeps a cumulative reading, a beginner can spot a mistake at the
+very step where it happens -- if the display does not match the
+checkpoint, stop and fix that one addition -- instead of re-taring
+eleven separate times and only discovering an error at the end.
 
-The arithmetic is deliberately plain. The oils sum to 3.0 g, the
-perfumer's alcohol is 17.0 g, and the bottle totals 20.0 g, so the
-fragrance strength is fifteen percent with no rounding anywhere.
-There is no added water, because water stirred into an alcohol
-perfume can turn it cloudy, and there is no decanting step, because
-the blend is mixed in the spray bottle it will be used from. The
-one technique the method teaches is taring: bottle on the scale,
-tare, add an oil, tare again. Eleven weighings done that way cannot
-drift, because each amount is read fresh from zero.
+Oils go in base first, then heart, then top.  The heavy base materials
+tolerate sitting open in the bottle, while the volatile top notes are
+added last so they spend the shortest time exposed to air before the
+bottle is capped.  Lavender, at 0.6 g, is the largest single share and
+carries through into the heart, which is why the card notes that
+carry-over on the heart line.  Orange blossom follows at 0.5 g as the
+floral centre, and vanilla at 0.4 g anchors the dry-down so the scent
+settles warm rather than thin.
 
-Maceration is seven days in the dark, shaking daily, with the date
-written on a label so the week is easy to count. A patch test
-inside one elbow, waited out for twenty-four hours, comes before
-the perfume is worn.
+The ten oils sum to exactly 3.0 g.  Perfumer's alcohol is then poured
+in until the scale reads 20.0 g in total, which means 17.0 g of alcohol
+is added.  That is a 15% fragrance strength (3.0 / 20.0), a sensible
+eau-de-parfum level for a kitchen blend, reached with exact numbers.
 
-Running this module validates the entry against the gate (UTF-8
-text of 1 to 800 characters), checks that all ten note names appear
-and that the gram amounts sum to the stated total, then writes the
-entry to entry.txt inside MAKEFUN_OUTPUT_DIR (default /output, with
-a local output/ fallback if that directory is unwritable). It uses
-only the Python standard library and is deterministic. Safe to run
-repeatedly: every run rewrites the same six lines, because a recipe
-that changes between readings is not a recipe at all.
+After capping and a 30-second shake, the bottle rests for 7 days in
+the dark, shaken daily, so the oils marry into the alcohol instead of
+smelling like separate ingredients floating in spirit.  Labelling the
+bottle before the rest matters too: a week is long enough to forget
+what an unmarked spray bottle holds.  Finally, the card insists on a
+patch test: one drop inside the elbow, wait 24 hours, and use the
+perfume only if there is no redness or itching, keeping it away from
+eyes and flames throughout, since alcohol-based blends are flammable
+and fragrance oils can irritate sensitive skin.
 """
 
 import os
 
+
+# The seven recipe lines, exactly as printed on the card.  Keeping them
+# as a tuple makes the line structure explicit and lets validate() check
+# the joined text against the length gate without surprises.
 ENTRY_LINES = (
-    "Original inspired-by Libre recipe for a beginner, not the "
-    "proprietary formula: one 20.0 g spray bottle, every amount a "
-    "whole 0.1 g step for a kitchen scale.",
-    "Top: lavender oil 0.6 g (carries into the heart), mandarin oil "
-    "0.4 g, blackcurrant oil 0.1 g, petitgrain oil 0.2 g.",
-    "Heart: orange blossom oil 0.5 g, jasmine oil 0.3 g.",
-    "Base: musk accord oil 0.4 g, vanilla oil 0.2 g, cedar oil "
-    "0.2 g, ambergris accord oil 0.1 g.",
-    "Method: bottle on the scale; tare, add each oil, taring "
-    "between oils. Add perfumer's alcohol 17.0 g (3.0 g oils, "
-    "20.0 g total), cap, shake 30 seconds. Label the date; rest "
-    "7 days in the dark, shaking daily.",
-    "Patch test: dab inside one elbow, wait 24 hours; do not wear "
-    "it if skin reddens or itches.",
+    "Libre-inspired kitchen perfume, 20.0 g: an original inspired-by blend, not the Libre formula.",
+    "You need a 0.1 g scale, a dark spray bottle, perfumer's alcohol and fragrance oils. Tare the bottle once; add in order, checking the running total in brackets.",
+    "Base: vanilla 0.4 g (0.4), white musk 0.3 g (0.7), cedar 0.2 g (0.9), ambergris accord 0.2 g (1.1).",
+    "Heart: orange blossom 0.5 g (1.6), jasmine 0.2 g (1.8); lavender carries through here.",
+    "Top: lavender 0.6 g (2.4), mandarin 0.3 g (2.7), petitgrain 0.2 g (2.9), blackcurrant 0.1 g (3.0).",
+    "Pour in alcohol until scale reads 20.0 g (17.0 g added). Cap, shake 30 seconds, label, rest 7 days in the dark, shaking daily.",
+    "Patch-test one drop inside elbow, wait 24 hours, use only if no redness or itching; keep from eyes and flames.",
 )
 
+# The full entry text: lines joined by single newlines, with no leading
+# or trailing whitespace.  The trailing newline is added only when the
+# file is written, and validate() accounts for it in the length check.
 ENTRY = "\n".join(ENTRY_LINES)
 
-# Eleven weighed quantities in entry order: the ten oils, then the
-# perfumer's alcohol. Every value is a whole tenth of a gram.
-GRAMS = (
-    0.6, 0.4, 0.1, 0.2,
-    0.5, 0.3,
-    0.4, 0.2, 0.2, 0.1,
-    17.0,
-)
+# Grams in addition order: four base oils, two heart oils, four top
+# oils, then the alcohol top-up.  The first ten values are the oils;
+# the last value is the alcohol added to reach the final total.
+GRAMS = (0.4, 0.3, 0.2, 0.2, 0.5, 0.2, 0.6, 0.3, 0.2, 0.1, 17.0)
 
+# Cumulative oil totals after each of the ten oil additions.  These are
+# the bracketed checkpoints printed on the card: after taring once, the
+# scale should read exactly these values, step by step.
+CHECKPOINTS = (0.4, 0.7, 0.9, 1.1, 1.6, 1.8, 2.4, 2.7, 2.9, 3.0)
+
+# The ten public notes the blend is built around.  validate() checks
+# that every one of them is actually named in the entry text, so the
+# card can never silently drop a note during a future edit.
 NOTES = (
     "lavender", "mandarin", "blackcurrant", "petitgrain",
-    "orange blossom", "jasmine", "musk", "vanilla", "cedar",
-    "ambergris",
+    "orange blossom", "jasmine", "musk", "vanilla", "cedar", "ambergris",
 )
-
-MAX_CHARS = 800
 
 
 def validate(entry):
-    """Check the entry against the gate and the recipe's own rules.
+    """Check the entry text and the recipe arithmetic; return entry.
 
-    The file must be UTF-8 text of 1 to 800 characters including
-    the trailing newline. All ten note names must appear, every
-    gram amount must be a whole tenth, the oils must sum to 3.0 g
-    and the whole bottle to 20.0 g. Returns the entry unchanged;
-    raises AssertionError with a clear message on any failure.
+    The checks mirror the promises the card makes to a beginner: the
+    text fits the 800-character gate including its trailing newline,
+    all ten notes are named, every amount is a whole tenth of a gram
+    that a 0.1 g scale can weigh, the oils sum to 3.0 g, the finished
+    bottle totals 20.0 g, and each printed checkpoint equals the true
+    cumulative sum at that step.
     """
     assert isinstance(entry, str), "entry must be a string"
-    assert entry == entry.strip(), "no surrounding whitespace"
-    assert 1 <= len(entry) + 1 <= MAX_CHARS, (
-        f"entry plus newline must be 1-{MAX_CHARS} characters, "
-        f"got {len(entry) + 1}"
-    )
+    assert entry == entry.strip(), "entry must have no surrounding whitespace"
+    # The file gets one trailing newline, so budget for it here.
+    assert 1 <= len(entry) + 1 <= 800, "entry plus newline must fit in 800 chars"
+
     lowered = entry.lower()
     for note in NOTES:
         assert note in lowered, f"missing note: {note}"
+
     for grams in GRAMS:
+        # A whole tenth means grams * 10 is (within float tolerance)
+        # an integer: 0.4 -> 4, 17.0 -> 170, and so on.
         assert abs(grams * 10 - round(grams * 10)) < 1e-9, (
-            f"not a whole tenth: {grams}"
+            f"amount is not a whole 0.1 g step: {grams}"
         )
-    assert abs(sum(GRAMS[:10]) - 3.0) < 1e-9, "oils must sum to 3.0 g"
-    assert abs(sum(GRAMS) - 20.0) < 1e-9, "bottle must total 20.0 g"
+
+    oils = GRAMS[:10]
+    assert abs(sum(oils) - 3.0) < 1e-9, "oils must sum to 3.0 g"
+    assert abs(sum(GRAMS) - 20.0) < 1e-9, "total must be 20.0 g"
+
+    # Walk the additions and confirm each checkpoint matches the
+    # running total a scale would show after that step.
+    running = 0.0
+    for amount, checkpoint in zip(oils, CHECKPOINTS):
+        running += amount
+        assert abs(running - checkpoint) < 1e-9, (
+            f"checkpoint {checkpoint} != cumulative {running}"
+        )
+
     return entry
 
 
 def output_dir():
-    """Return the directory entry.txt should be written to.
+    """Return a writable directory for entry.txt.
 
-    Honours MAKEFUN_OUTPUT_DIR, defaulting to /output. If that
-    directory cannot be created or written, falls back to a local
-    output/ directory under the current working directory.
+    The destination comes from the MAKEFUN_OUTPUT_DIR environment
+    variable, defaulting to /output.  We try to create it and prove it
+    is writable with a small probe file; if that fails for any reason
+    (read-only filesystem, missing permissions, and so on), we fall
+    back to a local ./output directory so the program still succeeds
+    when run by hand outside the scoring environment.
     """
-    chosen = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    candidate = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     try:
-        os.makedirs(chosen, exist_ok=True)
-        probe = os.path.join(chosen, ".write-probe")
+        os.makedirs(candidate, exist_ok=True)
+        probe = os.path.join(candidate, ".write-probe")
         with open(probe, "w", encoding="utf-8") as handle:
-            handle.write("")
+            handle.write("ok")
         os.remove(probe)
-        return chosen
+        return candidate
     except OSError:
-        fallback = os.path.join(os.getcwd(), "output")
+        fallback = os.path.join(".", "output")
         os.makedirs(fallback, exist_ok=True)
         return fallback
 
 
 def main():
-    """Validate, then write the entry and print it.
-
-    Validation runs before any file is touched, so a bad entry can
-    never leave a stale or partial output file behind.
-    """
+    """Validate the entry, write it to entry.txt, and print it."""
     entry = validate(ENTRY)
     path = os.path.join(output_dir(), "entry.txt")
-    with open(path, "w", encoding="utf-8") as handle:
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(entry + "\n")
     print(entry)
 
